@@ -1,0 +1,11 @@
+# Optional heavy model & foundation model dependencies (GPU recommended)
+-r requirements.txt
+
+catboost>=1.2
+optuna>=3.6
+torch>=2.1
+neuralforecast==1.7.4
+# Foundation models (install in isolated environments if dependency versions conflict):
+# timesfm
+# chronos-forecasting
+# uni2ts

@@ -1,0 +1,64 @@
+# =============================================================================
+# Configuración Global del Experimento - Tesis USD/PEN Forecasting (UTEC)
+# =============================================================================
+
+paths:
+  data_file: "data/raw/DATA.csv"
+  predictions_dir: "outputs/predictions"
+  oof_dir: "outputs/oof_predictions"
+  figures_dir: "outputs/figures"
+  tables_dir: "outputs/tables"
+
+data:
+  date_col: "Dates"
+  dayfirst: true
+  target_col: "PEN"              # Precio mid o cierre de referencia USD/PEN
+  # Columnas Bid-Ask opcionales (cuando estén disponibles en DATA.csv):
+  bid_col: "PEN_BID"             # Precio de compra del mercado (a este precio VENDES USD)
+  ask_col: "PEN_ASK"             # Precio de venta del mercado (a este precio COMPRAS USD)
+  macro_return_cols: ["MXN", "CLP", "COBRE", "MXPE"]
+  macro_diff_cols: ["UST10Y", "DXY", "CPI", "RESERV", "T_TRADE", "Tasa_cds"]
+
+experiment:
+  horizon: 1                     # h=1 (one-step-ahead)
+  n_holdout: 60                  # Últimos 60 días hábiles como holdout
+  min_train_size: 252            # 1 año de trading mínimo para walk-forward
+  step_size: 21                  # Paso mensual (21 días)
+  random_state: 42
+  selected_models:
+    - "TimesFM"
+    - "CatBoost"
+    - "ARX"
+    - "NBEATSx"
+    - "MOIRAI"
+
+features:
+  use_garch: true
+  garch_window: 252
+  rsi_period: 14
+  macd_fast: 12
+  macd_slow: 26
+  # Variables exógenas derivadas del spread Bid-Ask (se activan si existen bid_col y ask_col)
+  use_bid_ask_exog: true
+  bid_ask_ma_windows: [5, 21]
+  bid_ask_zscore_window: 21
+
+trading:
+  initial_capital_pen: 100000.0  # Capital inicial en PEN para simulación
+  # Si el dataset aún no tiene PEN_BID / PEN_ASK, se puede simular un spread simétrico en bps
+  # (ej. 10 bps = 0.10% -> ~0.0037 PEN para USD/PEN ≈ 3.70). Usar 0.0 para desactivar fallback.
+  fallback_spread_bps: 10.0
+  # Umbral mínimo de retorno esperado sobre el costo del spread para abrir/rotar posición
+  min_edge_over_spread: 0.0
+  allow_short: false             # false = solo largo USD o caja en PEN (compra/venta spot)
+  annualization_days: 252
+
+# Extensiones de mediano plazo (arquitectura lista)
+forecast_modes:
+  point: true
+  interval:
+    enabled: false
+    confidence_level: 0.80       # Intervalo de predicción 80% (cuantiles 0.10 - 0.90)
+  direction:
+    enabled: false
+    neutral_threshold: 0.0       # Umbral para clase neutral (Hold) si se usa clasificación ternaria
